@@ -2,6 +2,8 @@
 
 Une page web qui montre la place occupée par chaque dossier d'un NAS ou d'un serveur Linux : une carte de rectangles proportionnels aux tailles (un clic ouvre le dossier), l'état de chaque disque et une liste du plus gros au plus petit.
 
+**[Voir le site et essayer la carte](https://olibianchi.github.io/carte-espace/)**
+
 ![Vue d'ensemble : l'état de chaque disque et les plus gros dossiers](captures/vue-ensemble.png)
 
 | Un dossier ouvert | Sur téléphone |
