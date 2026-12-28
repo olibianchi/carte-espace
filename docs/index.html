@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Carte de l’espace</title>
+<meta name="description" content="Une page web libre qui montre la place occupée par chaque dossier d’un NAS ou d’un serveur Linux. Installation Docker en une commande.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2327709f' d='M0 0h9v16H0z'/%3E%3Cpath fill='%23a35a1e' d='M10 0h6v9h-6z'/%3E%3Cpath fill='%23616161' d='M10 10h6v6h-6z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1d1d);--ink:light-dark(#10202b,#f2f6f8);--doux:light-dark(#4a5c68,#b3bec5);--ciel:light-dark(#7cc0ea,#1c5479);--trait:light-dark(#c9d8e2,#414a50);--dossier:#27709f;--fichier:#a35a1e;--reste:#616161;--nuit:#1f1f1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.b{padding:clamp(40px,6vw,88px) max(16px,calc(50vw - 620px))}
+.ciel{background:var(--ciel)}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5.2vw,52px);max-width:18ch}h2{font-size:clamp(28px,3.6vw,40px);max-width:22ch}h3{font-size:21px;line-height:1.2}
+p{margin:0;max-width:62ch}a{color:inherit;text-underline-offset:4px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:0 26px;align-items:center;}
+nav.b{padding-block:10px}
+nav a{display:grid;align-items:center;min-height:44px;font-weight:500;text-decoration:none}nav a:hover{text-decoration:underline}
+nav a:first-child{font:700 20px Archivo,Inter,sans-serif;margin-right:auto}
+.tete.b{padding-block:clamp(20px,3vw,40px) clamp(20px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 48px;align-items:end}
+.act{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.btn{display:inline-grid;place-items:center;min-height:48px;padding:0 22px;border-radius:4px;border:2px solid var(--ink);font-weight:600;text-decoration:none}
+.plein{background:var(--ink);color:var(--bg)}
+#demo.b{padding-block:0 clamp(28px,4vw,56px)}
+.outil{background:#303030;color:#fff;border-radius:6px;padding:14px;font-size:15px}
+#fil{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;min-height:44px;font-size:17px}
+#fil button{min-height:44px;color:#83c5ee}#fil button:hover{text-decoration:underline}#fil b{font-weight:600}#fil span:last-child{margin-left:auto;color:#ffffffb3;font-size:15px}
+#carte{position:relative;height:clamp(360px,52vh,540px);overflow:hidden}
+.t{position:absolute;overflow:hidden;border-radius:3px;background:var(--dossier);color:#fff;font-size:13px;line-height:1.3;padding:4px 7px;overflow-wrap:anywhere}
+.t span{display:block}.t.d{cursor:pointer}.t.x{background:var(--nuit);white-space:nowrap;text-overflow:ellipsis}.t .t{white-space:normal}
+.t.f{background:var(--fichier)}.t.r{background:var(--reste)}
+.t.d:hover:not(:has(.d:hover)){outline:2px solid #fff;outline-offset:-2px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 22px;padding-top:10px;color:#ffffffb3;font-size:14px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:8px;background:var(--c)}
+.flux{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:32px;color:#fff}
+.flux div{padding:22px;border-radius:3px;min-height:230px;display:flex;flex-direction:column;gap:10px}
+.flux p:last-child{margin-top:auto;font-weight:600}
+.deux{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px 64px;align-items:start}
+.deux>div{display:grid;gap:18px}
+.cmd{display:flex;background:var(--nuit);color:#fff;border-radius:6px;align-items:stretch;overflow:hidden}
+code,pre{font:15px/1.6 ui-monospace,Consolas,Menlo,monospace}
+.cmd code{flex:1;padding:16px 18px;overflow-wrap:anywhere}
+#copier{padding:0 20px;min-width:104px;text-align:center;background:#5dacdf;color:#10202b;font-weight:600}#copier:hover{background:#8accf4}
+pre{margin:0;padding:18px;background:var(--nuit);color:#fff;border-radius:6px;overflow-x:auto}pre b{color:#83c5ee;font-weight:400}
+ul{margin:0;padding:0;list-style:none}li{padding:14px 0;border-top:1px solid var(--trait)}li b{display:block;font-weight:600}
+.tel{justify-self:center;width:min(100%,300px);border:8px solid var(--nuit);border-radius:28px;display:block}
+footer{border-top:1px solid var(--trait);display:flex;flex-wrap:wrap;gap:8px 28px;padding-block:24px!important;color:var(--doux);font-size:15px}
+footer a{padding-block:10px}footer span{padding-block:10px}
+@media(max-width:760px){.tete,.deux,.flux{grid-template-columns:minmax(0,1fr)}.flux div{min-height:0}nav a:nth-child(2),nav a:nth-child(3),nav a:nth-child(4){display:none}.cmd{flex-direction:column}#copier{min-height:48px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<div class="ciel">
+<nav class="b" aria-label="Navigation"><a href="#haut" id="haut">Carte de l’espace</a><a href="#fonctionnement">Fonctionnement</a><a href="#installation">Installation</a><a href="#securite">Sécurité</a><a href="https://github.com/olibianchi/carte-espace">GitHub</a></nav>
+<header class="b tete"><h1>Vois quels dossiers remplissent ton NAS</h1>
+<div><p>Carte de l’espace mesure tes disques et dessine chaque dossier à sa taille, sur une page web. Un clic ouvre un dossier, jusqu’aux fichiers.</p>
+<div class="act"><a class="btn plein" href="#installation">Installer</a><a class="btn" href="https://github.com/olibianchi/carte-espace">Code source</a></div></div></header>
+<section class="b" id="demo" aria-label="Démonstration"><div class="outil"><div id="fil"></div><div id="carte"></div>
+<div class="leg"><span><i style="--c:var(--dossier)"></i>Dossier, clique pour l’ouvrir</span><span><i style="--c:var(--fichier)"></i>Fichier</span><span><i style="--c:var(--reste)"></i>Petits éléments regroupés</span><span>NAS fictif</span></div></div></section>
+</div>
+<section class="b" id="fonctionnement"><h2>Deux conteneurs, et tes disques en lecture seule</h2>
+<div class="flux">
+<div style="background:var(--reste)"><h3>Tes disques</h3><p>Chaque disque monté dans le dossier que tu indiques apparaît sur la carte, avec sa place occupée et libre.</p><p>Jamais modifiés</p></div>
+<div style="background:var(--fichier)"><h3>La mesure</h3><p>Un script Python lit les noms et les tailles, chaque heure ou à ta demande. Il fait des pauses pour laisser les disques aux autres programmes.</p><p>Sans accès au réseau</p></div>
+<div style="background:var(--dossier)"><h3>La page</h3><p>Nginx affiche le résultat aux appareils que tu autorises. Il ne voit que le fichier de mesure, pas tes disques.</p><p>Ouverte aux seuls appareils autorisés</p></div>
+</div></section>
+<section class="b ciel" id="installation"><div class="deux"><div><h2>Une commande sur ton serveur</h2>
+<p>Il faut Linux et Docker avec Compose.</p>
+<div class="cmd"><code id="ligne">curl -fsSL https://raw.githubusercontent.com/olibianchi/carte-espace/main/install.sh | sh</code><button id="copier">Copier</button></div>
+<p>Si Docker demande les droits d’administration, remplace <code>sh</code> par <code>sudo sh</code>. Tu peux <a href="https://github.com/olibianchi/carte-espace/blob/main/install.sh">lire le script</a> avant de le lancer.</p></div>
+<div><h3>Le script pose quatre questions, puis attend ton accord</h3>
+<pre>Dossier des disques   <b>/mnt</b>
+Adresse du serveur    <b>192.0.2.10</b>
+Réseau autorisé       <b>192.0.2.0/24</b>
+Port de la page       <b>8089</b>
+
+Lancer ? (o/n)        <b>o</b></pre><p>Exemple résumé, avec des adresses fictives.</p></div></div></section>
+<section class="b" id="securite"><div class="deux"><div><h2>À savoir avant de l’installer</h2>
+<ul><li><b>La page n’a pas de mot de passe.</b>Elle montre les noms de tes dossiers aux appareils autorisés. Ne l’ouvre pas sur Internet ; à distance, passe par un VPN.</li>
+<li><b>Le contenu des fichiers n’est pas lu.</b>Seuls les noms et les tailles servent à dessiner la carte.</li>
+<li><b>Les tailles sont celles du disque.</b>Un fichier lié à plusieurs endroits n’est compté qu’une fois.</li>
+<li><b>Testé sur ext4.</b>Avec Btrfs ou ZFS, chaque sous-volume peut apparaître comme un disque.</li>
+<li><b>La première mesure peut être longue.</b>Compte quelques minutes, ou bien plus si les disques sont très occupés.</li></ul></div>
+<img class="tel" src="telephone.png" width="780" height="1688" style="height:auto" alt="La carte sur un téléphone, avec un NAS fictif : l’état des disques puis le contenu du disque Photos"></div></section>
+<footer class="b"><a href="https://github.com/olibianchi/carte-espace">Code source sur GitHub</a><a href="https://github.com/olibianchi/carte-espace/issues">Signaler un problème</a><span>Logiciel libre, licence MIT</span></footer>
+<script>{
+const $=i=>document.getElementById(i),G=(n,c,r=0)=>({n,c,r,t:c.reduce((s,x)=>s+x.t,0)+r}),F=(n,t)=>({n,t});
+const film=[['Orbite 9 (2023)',62],['Le Phare d’Argent (2019)',58],['Lumière rasante (2024)',48],['Minuit à Valmont (2021)',44],['Les Marées hautes (2016)',37],['Le Dernier Relais (2022)',33],['La Vallée blanche (2014)',28],['Un été sans fin (2020)',19],['Les Voisins du dessus (2017)',14],['Papier froissé (2018)',12],['Cap au nord (2011)',9]];
+const serie=(n,s,g)=>G(n,Array.from({length:s},(_,i)=>G('Saison '+(i+1),Array.from({length:8},(_,k)=>F(`Épisode ${k+1}.mkv`,g*(1+((k*3+i)%5)/9))))));
+const an=(a,v)=>G(''+a,[G('Vacances',[],v),G('Famille',[],v*.6),G('Randonnées',[],v*.35)]);
+const N=G('Tous les disques',[
+ G('Sauvegardes',[G('Ordinateur du salon',[F('Image complète de décembre.img',236),F('Image complète de septembre.img',221),F('Image complète de juin.img',212)]),G('Portable',[F('Portable, décembre.img',151),F('Portable, novembre.img',148)]),G('Téléphones',[],84)]),
+ G('Photos',[G('Vidéos du drone',Array.from({length:12},(_,i)=>F(`Vol ${i+1}.mp4`,9+(i*7)%13))),an(2026,96),an(2025,81),an(2024,64),an(2023,52),an(2022,33)]),
+ G('Médias',[G('Films',film.map(([n,t])=>F(n+'.mkv',t)),4),G('Séries',[serie('Les Archipels',3,3),serie('Quai des Brumes',2,2.4)]),G('Musique',[],120),G('Livres audio',[],31)]),
+ G('Documents',[G('Projets',[],9.4),G('Scans',[],4.8),G('Administratif',[],2.1)])]);
+const taille=g=>g>=1000?(g/1000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' To':g.toLocaleString('fr-FR',{maximumFractionDigits:g<10?1:0})+' Go';
+const enfants=n=>[...n.c,...(n.r?[{n:'Petits éléments',t:n.r,z:1}]:[])].sort((a,b)=>b.t-a.t);
+// Même pavage que l'outil : des rectangles proportionnels aux tailles, aussi carrés que possible.
+const paver=(l,x,y,w,h)=>{const o=[],k=w*h/l.reduce((s,i)=>s+i.t,0);
+ while(l.length&&w>.5&&h>.5){const c=Math.min(w,h);let n=0,s=0,p=Infinity;
+  while(n<l.length){const s2=s+l[n].t*k,q=Math.max(c*c*l[0].t*k/(s2*s2),s2*s2/(c*c*l[n].t*k));if(q>p)break;p=q;s=s2;n++}
+  const e=s/c;let q=0;for(const i of l.slice(0,n)){const d=i.t*k/e;o.push(w>=h?[i,x,y+q,e,d]:[i,x+q,y,d,e]);q+=d}
+  if(w>=h){x+=e;w-=e}else{y+=e;h-=e}l=l.slice(n)}
+ return o};
+let ch=[];
+const tuile=(n,p,x,y,w,h,niv)=>{if(w<5||h<5)return'';const g=n.z?'r':n.c?'d':'f',s=!niv&&n.c&&w>90&&h>70?enfants(n):[];
+ const b=`style="left:${x+1}px;top:${y+1}px;width:${w-2}px;height:${h-2}px${!s.length&&(w<59||h<25)?';padding:0':''}"`,a=n.c?`data-p="${p}"`:'';
+ return s.length?`<div class="t d x" ${a} ${b}>${n.n} · ${taille(n.t)}${paver(s,2,24,w-8,h-30).map(([i,...r])=>tuile(i,p+'/'+n.c.indexOf(i),...r,1)).join('')}</div>`
+ :`<div class="t ${g}" ${a} ${b}>${w>58&&h>24?n.n+(h>44?`<span>${taille(n.t)}</span>`:''):''}</div>`};
+const dessiner=()=>{let n=N;const l=[N];for(const i of ch)l.push(n=n.c[i]);
+ $('fil').innerHTML=l.map((e,i)=>i<l.length-1?`<button data-k="${i}">${e.n}</button><span aria-hidden="true">/</span>`:`<b>${e.n}</b>`).join('')+`<span>${taille(n.t)}</span>`;
+ const c=$('carte');c.innerHTML=paver(enfants(n),0,0,c.clientWidth,c.clientHeight).map(([i,...r])=>tuile(i,[...ch,n.c.indexOf(i)].join('/'),...r,0)).join('');
+ c.querySelectorAll('[data-p]').forEach(e=>{e.tabIndex=0;e.setAttribute('role','button')})};
+const ouvrir=e=>{const t=e.target.closest('[data-p]');if(t){ch=t.dataset.p.split('/').map(Number);dessiner();return true}};
+$('carte').addEventListener('click',ouvrir);
+$('carte').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&ouvrir(e)){e.preventDefault();$('fil').querySelector('button')?.focus()}});
+$('fil').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){ch=ch.slice(0,+b.dataset.k);dessiner()}});
+$('copier').addEventListener('click',async()=>{const b=$('copier');try{await navigator.clipboard.writeText($('ligne').textContent);b.textContent='Copié'}catch{getSelection().selectAllChildren($('ligne'));b.textContent='Sélectionné'}setTimeout(()=>{b.textContent='Copier'},2000)});
+const ro=new ResizeObserver(dessiner);ro.observe($('carte'));
+}</script></body></html>
