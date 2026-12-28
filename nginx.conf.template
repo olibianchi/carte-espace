@@ -1,0 +1,27 @@
+# Une adresse inconnue n'obtient rien.
+server { listen 80 default_server; return 444; }
+server {
+  listen 80;
+  server_name ${HOTES};
+  # Qui peut voir la carte (réglage ACCES du fichier .env). Tous les autres sont refusés.
+  ${ACCES}
+  deny all;
+  root /usr/share/nginx/html;
+  gzip on;
+  gzip_types application/json;
+  add_header X-Content-Type-Options nosniff always;
+  add_header X-Frame-Options DENY always;
+  add_header Referrer-Policy no-referrer always;
+  add_header Cache-Control no-cache always;
+  add_header Content-Security-Policy "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'" always;
+  location = / { try_files /index.html =404; }
+  location = /carte.json { root /data; }
+  # Bouton « Mesurer maintenant » : dépose un fichier vide que la mesure surveille.
+  location = /demande {
+    root /demandes;
+    client_max_body_size 1k;
+    dav_methods PUT;
+    limit_except PUT { deny all; }
+  }
+  location / { return 404; }
+}

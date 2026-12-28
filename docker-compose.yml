@@ -1,0 +1,42 @@
+# Carte de l'espace : taille de chaque dossier, sur une page web.
+# Les réglages sont dans le fichier .env (voir README.md).
+name: carte-espace
+services:
+  # Mesure les dossiers : disques en lecture seule, aucun accès au réseau.
+  mesure:
+    image: python:3.13-alpine
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    cap_drop: [ALL]
+    cap_add: [DAC_READ_SEARCH] # lire les dossiers de tous les utilisateurs, sans pouvoir écrire
+    security_opt: ["no-new-privileges:true"]
+    cpus: 0.5
+    mem_limit: 512m
+    command: ["ionice", "-c2", "-n7", "python", "-I", "/mesure.py"]
+    environment:
+      INTERVALLE: ${INTERVALLE:-3600}
+      DISQUES: ${NOMS_DISQUES:-}
+    volumes:
+      - ${DOSSIER_DISQUES:?à remplir dans .env}:/disques:ro${PROPAGATION-,rslave}
+      - ./mesure.py:/mesure.py:ro
+      - data:/data
+      - demandes:/demandes
+  # Affiche la page : ne voit que le résultat de la mesure, pas les disques.
+  page:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:${PORT:-8089}:80"
+    environment:
+      HOTES: ${HOTES:?à remplir dans .env}
+      ACCES: ${ACCES:?à remplir dans .env}
+    volumes:
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./index.html:/usr/share/nginx/html/index.html:ro
+      - data:/data:ro
+      - demandes:/demandes
+
+volumes:
+  data:
+  demandes:
